@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=BondWonder
+Comment=US Treasury Ladder & Tax-Equivalent Municipal Yield Calculator
+Exec=bondwonder
+Icon=${SNAP}/meta/gui/bondwonder.png
+Terminal=false
+Type=Application
+Categories=Office;Finance;

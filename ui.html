@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LINUS Software Native Desktop Suite v1.3</title>
+<style>
+  :root { --bg: #0b1020; --panel: #121a2f; --card: #18233d; --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif; }
+  body { background: var(--bg); color: var(--text); display: grid; grid-template-columns: 270px 1fr; min-height: 100vh; }
+  @media (max-width: 820px) { body { grid-template-columns: 1fr; } }
+  aside { background: var(--panel); border-right: 1px solid rgba(255,255,255,.08); padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .brand { font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+  .sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(56,189,248,.16); color: var(--accent); }
+  main { padding: 22px 26px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+  .topbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  input[type=search] { background: var(--panel); border: 1px solid rgba(255,255,255,.14); color: var(--text); padding: 10px 14px; border-radius: 10px; min-width: 260px; font-size: 14px; flex: 1; }
+  /* Accessible single-row horizontal scrolling tablist with 3px ::after shape underline (WCAG 1.4.1 / Forced Colors safe) */
+  .tablist { display: flex; overflow-x: auto; gap: 6px; border-bottom: 1px solid rgba(255,255,255,.1); padding-bottom: 2px; scrollbar-width: thin; }
+  .tab-btn { flex: none; position: relative; background: transparent; color: var(--muted); border: 0; padding: 9px 14px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .tab-btn[aria-selected="true"] { color: var(--accent); }
+  .tab-btn[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--accent); }
+  .workbench { background: var(--card); border: 1px solid rgba(56,189,248,.35); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .wb-controls { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .wb-ctrl { display: flex; align-items: center; gap: 8px; background: var(--panel); padding: 7px 11px; border-radius: 10px; font-size: 12.5px; }
+  .wb-ctrl button { background: rgba(255,255,255,.1); color: var(--text); border: 0; width: 26px; height: 26px; border-radius: 6px; cursor: pointer; font-weight: 800; }
+  .wb-out { background: var(--bg); padding: 10px 13px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 17px; display: flex; flex-direction: column; gap: 9px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--accent); }
+  .metric { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .card h3 { font-size: 15.5px; }
+  .card p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .btn { align-self: flex-start; text-decoration: none; background: var(--accent); color: #08101c; font-weight: 700; font-size: 12px; padding: 7px 12px; border-radius: 8px; border: 0; cursor: pointer; }
+  .btn-ghost { background: rgba(255,255,255,.08); color: var(--text); border: 1px solid rgba(255,255,255,.14); }
+  .sponsor { margin-top: auto; background: var(--panel); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  /* Native top-layer modal <dialog> with overscroll containment */
+  dialog[open] { background: var(--panel); color: var(--text); border: 1px solid rgba(255,255,255,.18); border-radius: 16px; padding: 22px; max-width: 460px; width: calc(100% - 32px); margin: auto; display: flex; flex-direction: column; gap: 14px; }
+  dialog:modal { overscroll-behavior: contain; }
+  dialog::backdrop { background: rgba(4, 8, 20, .72); overflow: hidden; overscroll-behavior: contain; }
+  .tap-pad { background: var(--card); border: 2px dashed var(--accent); border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; font-weight: 700; user-select: none; }
+</style>
+</head>
+<body>
+  <aside>
+    <div>
+      <div class="brand" id="appName">LINUS Suite</div>
+      <div class="sub" id="appSub">Loading…</div>
+    </div>
+    <div><span class="pill">Zero Tracking · G-Rated · v1.3</span></div>
+    <button type="button" class="btn btn-ghost" style="width:100%;text-align:center" id="openVaultBtn">Passwordless SoftBio Vault</button>
+    <div class="sub" id="bioStatus">AES-256-GCM On-Device · Zero Lockouts</div>
+    <div class="sub" style="margin-top:auto" id="platformInfo"></div>
+  </aside>
+  <main>
+    <div class="topbar">
+      <input id="q" type="search" aria-label="Filter modules" placeholder="Instant offline search…" />
+      <a id="webLink" class="btn" target="_blank" rel="noopener">Open Web Portal</a>
+    </div>
+    <div class="tablist" id="cats" role="tablist" focusgroup="tablist nomemory" aria-label="Module categories"></div>
+    <section class="workbench" aria-label="Interactive on-device workbench">
+      <div class="row"><span class="badge">INTERACTIVE ON-DEVICE WORKBENCH</span><span class="metric">100% LOCAL MEMORY</span></div>
+      <h3 id="wbTitle">Domain Calculator</h3>
+      <div class="wb-controls" id="wbControls"></div>
+      <div class="wb-out" id="wbOut"></div>
+    </section>
+    <div id="gridPanel" role="tabpanel"><div class="grid" id="grid"></div></div>
+    <div class="sponsor" id="sponsor"></div>
+  </main>
+
+  <dialog id="vaultDialog" closedby="any" aria-labelledby="vaultTitle">
+    <h1 id="vaultTitle" style="font-size:18px;">Passwordless SoftBio Rhythm &amp; AES-256-GCM Vault</h1>
+    <p class="sub">Platforms without hardware fingerprint/face sensors authenticate via AES-256-GCM keystroke/tap cadence with capped soft cooldown and instant non-destructive local recovery (zero permanent lockouts).</p>
+    <div class="tap-pad" id="tapPad" tabindex="0">Tap or press Space 5 times in your personal cadence (<span id="tapCount">0</span>/5)</div>
+    <div class="sub" id="vaultMsg">Ready to enroll or verify rhythm locally.</div>
+    <form method="dialog" class="row" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-ghost" id="enrollBtn">Enroll Cadence</button>
+      <button type="button" class="btn btn-ghost" id="verifyBtn">Verify Cadence</button>
+      <button type="button" class="btn btn-ghost" id="recoverBtn">Instant Recovery</button>
+      <button value="close" class="btn" autofocus>Done</button>
+    </form>
+  </dialog>
+
+<script>
+const CALCS = {
+  warnor:     { t: "Orbital Horizon & Sleep Timer", a: ["Orbit Alt (km)", 415, 250, 1200, 25], b: ["Auto-Sleep (min)", 45, 15, 180, 15], fn: (a,b) => `Line-of-Sight Footprint: ${Math.round(Math.sqrt((6371+a)**2 - 6371**2))} km · Auto-Sleep: ${b} min` },
+  caregraph:  { t: "Bedside Cockcroft-Gault CrCl Reference", a: ["Age (yrs)", 64, 18, 98, 2], b: ["Serum Cr (mg/dL)", 1.2, 0.4, 5.0, 0.1], fn: (a,b) => { const c = ((140-a)*75)/(72*b); return `Estimated CrCl (75kg baseline): ${c.toFixed(1)} mL/min · ${c>=60?'Standard Renal Dosing':'Check Renal Dose Adjustment'}`; } },
+  linuspro:   { t: "Hohmann Orbital Delta-V & Qubit Bloch Lab", a: ["LEO Alt (km)", 400, 200, 2000, 100], b: ["Qubit Theta (°)", 60, 0, 180, 15], fn: (a,b) => `Circular Orbital Speed: ${(Math.sqrt(398600.4/(6378+a))).toFixed(2)} km/s · Qubit P(|1>): ${(Math.sin((b*Math.PI/180)/2)**2*100).toFixed(1)}%` },
+  kinnova:    { t: "8-Point Senior Fall-Safety & Refill Gauge", a: ["Safety Checks", 6, 0, 8, 1], b: ["Rx Days Left", 14, 1, 90, 1], fn: (a,b) => `Home Safety Readiness: ${Math.round(a/8*100)}% · ${b<=7?'Order Refill This Week':'Refill Buffer Healthy ('+b+'d)'}` },
+  linustimes: { t: "Calm Broadsheet Typography & Reading Pace", a: ["Word Count", 1400, 400, 4000, 200], b: ["Reading WPM", 230, 130, 420, 20], fn: (a,b) => `Estimated Calm Read: ${Math.max(1, Math.round(a/b))} min · Zero Tracking Pixels` },
+  trajectway: { t: "5-Year Pay Trajectory & WIOA Grant Modeler", a: ["Base Comp ($k)", 95, 45, 260, 5], b: ["Annual Growth (%)", 12, 4, 26, 1], fn: (a,b) => `Year-5 Projected Comp: $${(a*Math.pow(1+b/100,5)).toFixed(1)}k (+$${(a*Math.pow(1+b/100,5)-a).toFixed(1)}k Annual Gain)` },
+  cludu:      { t: "SEC EDGAR XBRL, Patent & Conviction Scope", a: ["Filing Horizon (yrs)", 10, 1, 15, 1], b: ["Min Conviction", 85, 50, 98, 5], fn: (a,b) => `Zero-Tracking Scope: ${a}-Yr 10-K/10-Q + 7.34M USPTO Patents (>=${b}/100 Conviction)` },
+  acliva:     { t: "USPSTF Preventive Milestone & Visit Planner", a: ["Age Bracket", 48, 20, 85, 5], b: ["Visit Questions", 4, 1, 10, 1], fn: (a,b) => `Age ${a} Focus: ${a>=50?'Colorectal, Lipid, BP, Metabolic & Immunization':'BP, Metabolic, Derm & Immunization'} (${b} Questions Queued)` },
+  bizcore:    { t: "Operating Margin, Burn & Cash Runway", a: ["Monthly Rev ($k)", 44, 5, 500, 2], b: ["Monthly Cost ($k)", 31, 5, 500, 2], fn: (a,b) => a>=b ? `Cashflow Positive: +$${(a-b).toFixed(1)}k/mo (${((a-b)/a*100).toFixed(1)}% Operating Margin)` : `Net Burn: -$${(b-a).toFixed(1)}k/mo · $180k Reserve = ${(180/(b-a)).toFixed(1)} Mo Runway` },
+  bondwonder: { t: "Tax-Equivalent Municipal Yield (TEY)", a: ["Muni Yield (%)", 4.10, 1.5, 7.5, 0.15], b: ["Marginal Tax (%)", 32, 10, 50, 2], fn: (a,b) => `Tax-Equivalent Yield (TEY): ${(a/(1-b/100)).toFixed(2)}% Taxable Equivalent` },
+  greatplanet:{ t: "Clean Grid Carbon & Canopy Offset Estimator", a: ["Monthly kWh", 750, 150, 2500, 50], b: ["Clean Grid (%)", 65, 10, 100, 5], fn: (a,b) => { const kg = a*(1-b/100)*0.38; return `Net Grid Footprint: ${Math.round(kg)} kg CO2/mo (~${Math.round(kg*12/22)} Mature Native Trees/Yr)`; } },
+  linusai:    { t: "Local Open-Weights Unified-Memory Sizer", a: ["Model Size (B)", 30, 2, 72, 2], b: ["Quant Bits", 4, 4, 16, 2], fn: (a,b) => { const w = (a*b)/8*1.12, kv = Math.max(0.8, a*0.08); return `Recommended Unified RAM / VRAM: ${(w+kv).toFixed(1)} GB (${w.toFixed(1)} GB Weights + ${kv.toFixed(1)} GB KV)`; } },
+  estate:     { t: "12-Point Family Legacy Binder Readiness", a: ["Directives Ready", 9, 0, 12, 1], b: ["Executors Briefed", 2, 1, 6, 1], fn: (a,b) => `Legacy Binder Readiness: ${Math.round(a/12*100)}% (${a}/12 Locations Cataloged · ${b} Contacts Briefed)` },
+  osprey:     { t: "Aviation Density Altitude & VHF Horizon Calc", a: ["Altitude (ft)", 5500, 0, 45000, 500], b: ["OAT (°C)", 28, -30, 45, 2], fn: (a,b) => { const isa = 15-(a/1000)*2; return `Density Alt: ${Math.round(a+120*(b-isa))} ft · VHF Radio Horizon: ${Math.round(1.06*Math.sqrt(Math.max(1,a)))} NM`; } }
+};
+
+let STATE = { app: null, cat: 'All', q: '', pA: 0, pB: 0, taps: [] };
+
+async function init() {
+  const res = await fetch('/api/app');
+  const data = await res.json();
+  STATE.app = data.app;
+  const cfg = CALCS[data.app.id] || CALCS.warnor;
+  STATE.pA = cfg.a[1]; STATE.pB = cfg.b[1];
+  document.title = data.app.name + ' v' + data.version + ' — LINUS Software LLC';
+  document.documentElement.style.setProperty('--accent', data.app.accent);
+  document.getElementById('appName').textContent = data.app.name;
+  document.getElementById('appSub').textContent = data.app.subtitle;
+  document.getElementById('webLink').href = data.app.webUrl;
+  document.getElementById('platformInfo').textContent = 'v' + data.version + ' · ' + data.platform + ' · Ad-Supported · Zero PII';
+  renderCats();
+  renderWorkbench();
+  renderGrid();
+  refreshBioStatus();
+  fetch('/api/sponsor?topic=' + encodeURIComponent(data.app.topic))
+    .then(r => r.json())
+    .then(s => {
+      const el = document.getElementById('sponsor');
+      el.innerHTML = `<div><span class="badge">${s.badge || 'SPONSORED'}</span> <strong style="margin-left:8px">${s.sponsor}</strong> <span class="sub" style="margin-left:6px">${s.headline}</span></div><a class="btn" href="${s.url}" target="_blank" rel="noopener">Visit</a>`;
+    }).catch(() => {});
+}
+
+function renderWorkbench() {
+  const cfg = CALCS[STATE.app.id] || CALCS.warnor;
+  document.getElementById('wbTitle').textContent = cfg.t;
+  const fmt = v => Number.isInteger(v) ? v : v.toFixed(2);
+  document.getElementById('wbControls').innerHTML = `
+    <div class="wb-ctrl"><span>${cfg.a[0]}: <strong>${fmt(STATE.pA)}</strong></span>
+      <button type="button" onclick="stepCalc('a',-1)">-</button><button type="button" onclick="stepCalc('a',1)">+</button></div>
+    <div class="wb-ctrl"><span>${cfg.b[0]}: <strong>${fmt(STATE.pB)}</strong></span>
+      <button type="button" onclick="stepCalc('b',-1)">-</button><button type="button" onclick="stepCalc('b',1)">+</button></div>`;
+  document.getElementById('wbOut').textContent = cfg.fn(STATE.pA, STATE.pB);
+}
+
+function stepCalc(which, dir) {
+  const cfg = CALCS[STATE.app.id] || CALCS.warnor;
+  if (which === 'a') STATE.pA = Math.min(cfg.a[3], Math.max(cfg.a[2], +(STATE.pA + dir * cfg.a[4]).toFixed(2)));
+  else STATE.pB = Math.min(cfg.b[3], Math.max(cfg.b[2], +(STATE.pB + dir * cfg.b[4]).toFixed(2)));
+  renderWorkbench();
+}
+
+function renderCats() {
+  const cats = ['All', ...new Set(STATE.app.items.map(i => i.category))];
+  const box = document.getElementById('cats');
+  box.innerHTML = '';
+  cats.forEach((c, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.role = 'tab';
+    b.id = 'tab-' + idx;
+    b.className = 'tab-btn';
+    const sel = STATE.cat === c;
+    b.setAttribute('aria-selected', sel ? 'true' : 'false');
+    b.toggleAttribute('focusgroupstart', sel);
+    b.textContent = c;
+    b.onclick = () => { STATE.cat = c; renderCats(); renderGrid(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+    box.appendChild(b);
+    if (sel) document.getElementById('gridPanel').setAttribute('aria-labelledby', b.id);
+  });
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  const q = STATE.q.trim().toLowerCase();
+  const items = STATE.app.items.filter(i =>
+    (STATE.cat === 'All' || i.category === STATE.cat) &&
+    (!q || (i.title + ' ' + i.subtitle + ' ' + i.detail).toLowerCase().includes(q))
+  );
+  grid.innerHTML = items.map(i => `
+    <div class="card">
+      <div class="row"><span class="badge">${i.badge}</span><span class="metric">${i.metric}</span></div>
+      <h3>${i.title}</h3>
+      <div class="sub">${i.subtitle}</div>
+      <p>${i.detail}</p>
+      ${i.url ? `<a class="btn" href="${i.url}" target="_blank" rel="noopener">Open Primary Source</a>` : ''}
+    </div>`).join('');
+}
+
+async function refreshBioStatus() {
+  try {
+    const s = await (await fetch('/api/softbio/status')).json();
+    document.getElementById('bioStatus').textContent = (s.enrolled ? 'SoftBio Enrolled · ' : 'SoftBio Ready · ') + s.encryption;
+  } catch (_) {}
+}
+
+const dlg = document.getElementById('vaultDialog');
+document.getElementById('openVaultBtn').addEventListener('click', () => { STATE.taps = []; document.getElementById('tapCount').textContent = '0'; dlg.showModal(); });
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  const outside = (e, d) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  let pressedOut = false;
+  dlg.addEventListener('pointerdown', e => { pressedOut = outside(e, dlg); });
+  dlg.addEventListener('pointerup', e => { if (pressedOut && outside(e, dlg)) dlg.close(); });
+}
+dlg.addEventListener('close', () => { dlg.returnValue = ''; });
+
+function recordTap() {
+  if (STATE.taps.length >= 5) STATE.taps = [];
+  STATE.taps.push(performance.now());
+  document.getElementById('tapCount').textContent = String(STATE.taps.length);
+}
+document.getElementById('tapPad').addEventListener('pointerdown', recordTap);
+document.getElementById('tapPad').addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); recordTap(); } });
+
+function getIntervals() {
+  const out = [];
+  for (let i = 1; i < STATE.taps.length; i++) out.push(STATE.taps[i] - STATE.taps[i-1]);
+  return out;
+}
+document.getElementById('enrollBtn').onclick = async () => {
+  const iv = getIntervals();
+  if (iv.length < 3) { document.getElementById('vaultMsg').textContent = 'Tap at least 4-5 times first.'; return; }
+  const r = await fetch('/api/softbio/enroll', { method: 'POST', body: JSON.stringify({ intervalsMs: iv }) });
+  document.getElementById('vaultMsg').textContent = r.ok ? 'Enrolled & sealed with AES-256-GCM!' : 'Enrollment failed.';
+  STATE.taps = []; refreshBioStatus();
+};
+document.getElementById('verifyBtn').onclick = async () => {
+  const iv = getIntervals();
+  if (iv.length < 3) { document.getElementById('vaultMsg').textContent = 'Tap your 5-beat cadence first.'; return; }
+  const d = await (await fetch('/api/softbio/verify', { method: 'POST', body: JSON.stringify({ intervalsMs: iv }) })).json();
+  document.getElementById('vaultMsg').textContent = d.matched ? `Verified! Cosine similarity: ${d.similarity}` : `Not matched (similarity ${d.similarity || 0}) — retry or recover anytime.`;
+  STATE.taps = [];
+};
+document.getElementById('recoverBtn').onclick = async () => {
+  await fetch('/api/softbio/recover', { method: 'POST' });
+  document.getElementById('vaultMsg').textContent = 'Recovered locally — zero lockouts, zero data lost.';
+  STATE.taps = []; refreshBioStatus();
+};
+
+document.getElementById('q').addEventListener('input', e => { STATE.q = e.target.value; renderGrid(); });
+init();
+</script>
+</body>
+</html>
